@@ -4,8 +4,9 @@ import 'home_screen.dart';
 import 'riwayat_screen.dart';
 import 'tagihan_screen.dart';
 import 'profil_screen.dart';
+import 'pilih_layanan_screen.dart';
 
-/// Rangka utama: 4 tab + bottom nav.
+/// Rangka utama: 4 tab + bottom nav. Tombol (+) membuka alur pesan.
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
   @override
@@ -26,7 +27,10 @@ class _MainShellState extends State<MainShell> {
       bottomNavigationBar: AppBottomNav(
         index: _tab,
         onTap: (i) => setState(() => _tab = i),
-        // TODO: tombol (+) -> layar pilih produk / pesan
+        onPlus: () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const PilihLayananScreen()),
+        ),
       ),
     );
   }
