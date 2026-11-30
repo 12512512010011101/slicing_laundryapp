@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/abs.dart';
+import 'topup_screen.dart';
+import 'transfer_screen.dart';
 
 class TagihanScreen extends StatelessWidget {
   const TagihanScreen({super.key});
@@ -8,7 +10,7 @@ class TagihanScreen extends StatelessWidget {
   static const _grey = Color(0xFF5F6368);
   static const _soft = Color(0x73000000);
 
-  Widget _saldoCard() {
+  Widget _saldoCard(BuildContext context) {
     return Positioned(
       left: 22,
       top: 91,
@@ -37,8 +39,8 @@ class TagihanScreen extends StatelessWidget {
               at(33.7, 36.3, Text('Saldo LaundryPay', style: ts(14, FontWeight.w600, const Color(0x80FFFFFF), ls: 2))),
               at(32.8, 71.3, ico('wallet', 23, 25), h: 25),
               at(69.2, 71.3, Text('Rp 85.000', style: ts(24, FontWeight.w700, Colors.white, ls: 2.5)), h: 32),
-              _pillButton(37.5, 107, 'plus_w', 16, 15, 'Top Up'),
-              _pillButton(161.5, 115, 'transfer', 16, 15, 'Transfer'),
+              _pillButton(context, 37.5, 107, 'plus_w', 16, 15, 'Top Up', () => const TopUpScreen()),
+              _pillButton(context, 161.5, 115, 'transfer', 16, 15, 'Transfer', () => const TransferScreen()),
             ],
           ),
         ),
@@ -46,13 +48,18 @@ class TagihanScreen extends StatelessWidget {
     );
   }
 
-  Widget _pillButton(double left, double w, String icon, double iw, double ih, String label) {
+  Widget _pillButton(BuildContext context, double left, double w, String icon, double iw, double ih, String label,
+      Widget Function() page) {
     return Positioned(
       left: left,
       top: 114.5,
       width: w,
       height: 39,
-      child: DecoratedBox(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        hoverColor: Colors.transparent,
+        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page())),
+        child: DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: const Color(0xFFEAEDF5)),
@@ -61,6 +68,7 @@ class TagihanScreen extends StatelessWidget {
           at(15.5, 19.5, ico(icon, iw, ih), h: 16),
           at(36.9, 19.5, Text(label, style: ts(16, FontWeight.w600, Colors.white))),
         ]),
+      ),
       ),
     );
   }
@@ -164,7 +172,7 @@ class TagihanScreen extends StatelessWidget {
       height: 770,
       children: [
         pageTitle('Tagihan'),
-        _saldoCard(),
+        _saldoCard(context),
         at(23, 299.3, Text('Belum dibayar', style: ts(14, FontWeight.w600, _grey))),
         _unpaid(),
         at(22.4, 521, Text('Transaksi', style: ts(14, FontWeight.w600, _grey))),
