@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/abs.dart';
 import 'alamat_form_screen.dart';
+import 'lacak_pesanan_screen.dart';
 
 class AlamatScreen extends StatefulWidget {
   const AlamatScreen({super.key});
@@ -183,7 +184,9 @@ class _AlamatScreenState extends State<AlamatScreen> {
             ),
             onTap: () => _open(false),
           ),
-        bigButton('Lacak Pesanan', () {}), // TODO: layar Lacak Pesanan
+        bigButton('Lacak Pesanan', () {
+          Navigator.push(context, MaterialPageRoute(builder: (_) => LacakPesananScreen()));
+        }),
       ],
     );
   }
