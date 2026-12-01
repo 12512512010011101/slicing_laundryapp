@@ -4,6 +4,7 @@ import '../core/chat_data.dart';
 import '../core/lacak_data.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/abs.dart';
+import '../widgets/track_anim.dart';
 import '../widgets/track_parts.dart';
 import 'chat_room_screen.dart';
 
@@ -32,7 +33,7 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> with SingleTick
   void initState() {
     super.initState();
     if (widget.autoAdvance) {
-      _timer = Timer.periodic(const Duration(seconds: 4), (_) {
+      _timer = Timer.periodic(const Duration(seconds: 6), (_) {
         if (!mounted) return;
         if (o.selesai) {
           _timer?.cancel();
@@ -89,11 +90,11 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> with SingleTick
     if (reached && current && i == 2) {
       left = 19;
       top = tt - 4.6;
-      child = ico('trk_wash', 26, 30);
+      child = const WasherSpin();
     } else if (reached && current && i == 3) {
       left = 12;
       top = tt - 4.6;
-      child = ico('trk_truck', 33, 24);
+      child = const TruckDrive();
     } else if (reached) {
       child = ico('trk_done', 20, 19);
     } else {
@@ -104,7 +105,8 @@ class _LacakPesananScreenState extends State<LacakPesananScreen> with SingleTick
       top: top,
       child: ScaleTransition(
         // denyut halus pada langkah yang sedang berjalan (kecuali sudah selesai)
-        scale: (current && !o.selesai)
+        // (mesin cuci & truk sudah punya animasi sendiri)
+        scale: (current && !o.selesai && i != 2 && i != 3)
             ? Tween(begin: 0.96, end: 1.06).animate(CurvedAnimation(parent: _pulse, curve: Curves.easeInOut))
             : const AlwaysStoppedAnimation(1.0),
         child: AnimatedSwitcher(
