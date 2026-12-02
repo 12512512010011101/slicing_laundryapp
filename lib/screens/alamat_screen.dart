@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../core/alamat_data.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/abs.dart';
 import 'alamat_form_screen.dart';
-import 'lacak_pesanan_screen.dart';
 
 class AlamatScreen extends StatefulWidget {
   const AlamatScreen({super.key});
@@ -11,21 +11,13 @@ class AlamatScreen extends StatefulWidget {
 }
 
 class _AlamatScreenState extends State<AlamatScreen> {
-  int _selected = 0;
+  final _store = AlamatStore.instance;
 
   static const _grey = Color(0xFF5F6368);
   static const _hint = Color(0xFFAAAAAA);
 
-  static const _saved = [
-    ('house', 22.0, 22.0, 'Rumah', 'Jl. Merdeka No.12, Kediri'),
-    ('office', 20.0, 19.0, 'Kantor', 'Jl. Sudirman No.45, Kediri'),
-    ('kos', 20.0, 19.5, 'Kos', 'Jl. Kenanga No.8, Kediri'),
-  ];
-  static const _near = [
-    ('Jl. Ahmad Yani No. 10', '0.3 km'),
-    ('Jl. Hayam wuruk No. 3', '0.7 km'),
-    ('Jl. Merdeka No. 22', '1.2 km'),
-  ];
+  /// Ikon (nama, lebar, tinggi) untuk tiap jenis: Rumah, Kos, Kantor.
+  static const _ikon = [('house', 22.0, 22.0), ('kos', 20.0, 19.5), ('office', 20.0, 19.0)];
 
   Widget _tile(Widget icon) => Positioned(
         left: 17.5,
@@ -57,7 +49,17 @@ class _AlamatScreenState extends State<AlamatScreen> {
             children: [
               _tile(icon),
               at(73.3, 20, Text(title, style: ts(12, FontWeight.w600, Colors.black))),
-              at(73.3, 40.5, Text(sub, style: ts(12, FontWeight.w600, _hint))),
+              at(
+                73.3,
+                40.5,
+                SizedBox(
+                  width: 190,
+                  child: Text(sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(12, FontWeight.w600, _hint)),
+                ),
+              ),
               right,
             ],
           ),
@@ -66,13 +68,109 @@ class _AlamatScreenState extends State<AlamatScreen> {
     );
   }
 
-  void _open(bool edit) =>
-      Navigator.push(context, MaterialPageRoute(builder: (_) => AlamatFormScreen(edit: edit)));
+  void _open([int? index]) => Navigator.push(
+      context, MaterialPageRoute(builder: (_) => AlamatFormScreen(index: index)));
+
+  /// Sisi kanan kartu: tombol Edit + kotak centang.
+  Widget _aksi(int i) {
+    final on = i == _store.terpilih;
+    return Positioned.fill(
+      child: Stack(
+        children: [
+          Positioned(
+            left: 218,
+            top: 8,
+            width: 44,
+            height: 24,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => _open(i),
+              child: Center(child: Text('Edit', style: ts(11, FontWeight.w700, AppColors.primary))),
+            ),
+          ),
+          Positioned(
+            left: 270.5,
+            top: 14.5,
+            width: 27,
+            height: 25,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              switchInCurve: Curves.easeOutBack,
+              transitionBuilder: (c, v) => ScaleTransition(scale: v, child: c),
+              child: on
+                  ? KeyedSubtree(key: const ValueKey(true), child: ico('check_badge', 27, 25))
+                  : Center(
+                      key: const ValueKey(false),
+                      child: Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(color: const Color(0xFFD5D5D5), width: 1.5),
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Kartu alamat ke-[i]; alamat yang baru ditambah muncul memudar sambil naik.
+  Widget _kartu(int i) {
+    final a = _store.items[i];
+    final ikon = _ikon[a.jenis];
+    return Positioned(
+      key: ObjectKey(a),
+      left: 0,
+      right: 0,
+      top: 265.5 + i * 68,
+      height: 55,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, child) => Opacity(
+          opacity: v,
+          child: Transform.translate(offset: Offset(0, (1 - v) * 16), child: child),
+        ),
+        // Material sendiri supaya latar kartu (Ink) ikut memudar & bergeser
+        child: Material(
+          type: MaterialType.transparency,
+          child: Stack(
+            children: [
+              _item(
+                0,
+                ico(ikon.$1, ikon.$2, ikon.$3),
+                a.nama,
+                a.jalan,
+                _aksi(i),
+                onTap: () => _store.pilih(i),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    // layar digambar ulang setiap isi AlamatStore berubah
+    return ListenableBuilder(
+      listenable: _store,
+      builder: (context, _) => _halaman(context),
+    );
+  }
+
+  Widget _halaman(BuildContext context) {
+    // kalau alamat sudah banyak, tombol bawah ikut turun
+    final bawah = 265.5 + _store.items.length * 68 + 20;
+    final tombol = bawah > 730 ? bawah : 730.0;
     return SubPage(
       title: 'Alamat',
+      height: tombol + 70,
       children: [
         // kolom cari
         Positioned(
@@ -118,7 +216,7 @@ class _AlamatScreenState extends State<AlamatScreen> {
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             hoverColor: Colors.transparent,
-            onTap: () => _open(false),
+            onTap: () => _open(),
             child: Ink(
               decoration: cardBox(),
               child: Stack(
@@ -145,48 +243,9 @@ class _AlamatScreenState extends State<AlamatScreen> {
           ),
         ),
         at(22, 252.4, Text('Alamat tersimpan', style: ts(14, FontWeight.w600, _grey))),
-        for (var i = 0; i < _saved.length; i++)
-          _item(
-            265.5 + i * 68,
-            ico(_saved[i].$1, _saved[i].$2, _saved[i].$3),
-            _saved[i].$4,
-            _saved[i].$5,
-            i == _selected
-                ? Positioned(left: 270.5, top: 14.5, child: ico('check_badge', 27, 25))
-                : Positioned(
-                    left: 249,
-                    top: 0,
-                    bottom: 0,
-                    width: 70,
-                    child: Center(
-                      child: InkWell(
-                        onTap: () => _open(true),
-                        child: Text('Edit', style: ts(11, FontWeight.w700, AppColors.primary)),
-                      ),
-                    ),
-                  ),
-            onTap: () => setState(() => _selected = i),
-          ),
-        at(22, 484, Text('Lokasi', style: ts(14, FontWeight.w600, _grey))),
-        for (var i = 0; i < _near.length; i++)
-          _item(
-            497.5 + i * 68,
-            ico('pin_b', 19.5, 22),
-            _near[i].$1,
-            'Kediri, Jawa Timur',
-            Positioned(
-              left: 239,
-              top: 0,
-              bottom: 0,
-              width: 84,
-              child: Center(
-                  child: Text(_near[i].$2, style: ts(12, FontWeight.w600, AppColors.primary))),
-            ),
-            onTap: () => _open(false),
-          ),
-        bigButton('Lacak Pesanan', () {
-          Navigator.push(context, MaterialPageRoute(builder: (_) => LacakPesananScreen()));
-        }),
+        for (var i = 0; i < _store.items.length; i++) _kartu(i),
+        bigButton('Gunakan alamat ini', () => Navigator.pop(context, _store.terpilih),
+            top: tombol),
       ],
     );
   }

@@ -7,12 +7,12 @@ import '../widgets/auth_widgets.dart';
 import '../widgets/primary_button.dart';
 
 class OtpScreen extends StatefulWidget {
-  final String phone;
+  final String target; // nomor HP atau email tempat kode "dikirim"
   final WidgetBuilder nextBuilder; // layar tujuan setelah verifikasi
   const OtpScreen({
     super.key,
     required this.nextBuilder,
-    this.phone = '+62 853-0110-0011',
+    required this.target,
   });
 
   @override
@@ -24,6 +24,7 @@ class _OtpScreenState extends State<OtpScreen> {
   final _nodes = List.generate(6, (_) => FocusNode());
   Timer? _timer;
   int _seconds = 55;
+  String? _error;
 
   @override
   void initState() {
@@ -42,6 +43,16 @@ class _OtpScreenState extends State<OtpScreen> {
         setState(() => _seconds--);
       }
     });
+  }
+
+  /// Kode apa pun diterima (belum ada server), tapi harus 6 digit.
+  void _verifikasi() {
+    final kode = _controllers.map((c) => c.text).join();
+    if (kode.length < 6) {
+      setState(() => _error = 'Masukkan 6 digit kode OTP');
+      return;
+    }
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: widget.nextBuilder));
   }
 
   @override
@@ -84,7 +95,7 @@ class _OtpScreenState extends State<OtpScreen> {
           focusedBorder: border,
         ),
         onChanged: (v) {
-          setState(() {});
+          setState(() => _error = null);
           if (v.isNotEmpty && i < 5) _nodes[i + 1].requestFocus();
           if (v.isEmpty && i > 0) _nodes[i - 1].requestFocus();
         },
@@ -124,7 +135,7 @@ class _OtpScreenState extends State<OtpScreen> {
                         text: 'OTP yang dikirim ke ',
                         children: [
                           TextSpan(
-                            text: widget.phone,
+                            text: widget.target,
                             style: const TextStyle(color: AppColors.primary),
                           ),
                         ],
@@ -140,14 +151,19 @@ class _OtpScreenState extends State<OtpScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: List.generate(6, _box),
                     ),
-                    const SizedBox(height: 33),
-                    PrimaryButton(
-                      label: 'Verifikasi',
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: widget.nextBuilder),
+                    if (_error != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.danger),
+                        ),
                       ),
-                    ),
+                    SizedBox(height: _error == null ? 33 : 23),
+                    PrimaryButton(label: 'Verifikasi', onPressed: _verifikasi),
                     const Spacer(),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,

@@ -33,6 +33,7 @@ class TrackOrder {
   final int kg;
   int stage;
   final List<String?> stamps; // waktu tiap langkah (null = belum)
+  final String shop, shopAlamat; // laundry yang mengerjakan
 
   TrackOrder({
     required this.no,
@@ -43,6 +44,8 @@ class TrackOrder {
     required this.estimasi,
     required this.stage,
     required this.stamps,
+    this.shop = 'Bersih Laundry',
+    this.shopAlamat = 'Jl. Kenanga No.5, Kediri',
   });
 
   /// Contoh seperti di desain: #142, sedang "Cucian diproses".
@@ -67,6 +70,8 @@ class TrackOrder {
         estimasi: tglEst(d.selesai),
         stage: 0,
         stamps: [waktuStatus(DateTime.now()), null, null, null, null],
+        shop: d.laundry.name,
+        shopAlamat: d.laundry.alamat,
       );
 
   bool get selesai => stage >= 4;

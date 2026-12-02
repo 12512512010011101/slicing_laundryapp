@@ -8,7 +8,16 @@ import 'main_shell.dart';
 /// Akun berhasil dibuat, dengan animasi: lingkaran muncul, centang tergambar,
 /// gelombang + konfeti, lalu teks dan tombol masuk satu per satu.
 class AccountCreatedScreen extends StatefulWidget {
-  const AccountCreatedScreen({super.key});
+  final String title, message, buttonLabel;
+  /// Aksi tombol. Kosong = masuk ke beranda (MainShell).
+  final void Function(BuildContext context)? onDone;
+  const AccountCreatedScreen({
+    super.key,
+    this.title = 'Akun berhasil dibuat!',
+    this.message = 'Selamat datang di Ning Laundry,\nyuk mulai pesan laundry\npertamamu.',
+    this.buttonLabel = 'Ke beranda',
+    this.onDone,
+  });
 
   @override
   State<AccountCreatedScreen> createState() => _AccountCreatedScreenState();
@@ -93,8 +102,8 @@ class _AccountCreatedScreenState extends State<AccountCreatedScreen>
                       _in(
                         0.45,
                         0.65,
-                        const Text(
-                          'Akun berhasil dibuat!',
+                        Text(
+                          widget.title,
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
@@ -106,8 +115,8 @@ class _AccountCreatedScreenState extends State<AccountCreatedScreen>
                       _in(
                         0.55,
                         0.75,
-                        const Text(
-                          'Selamat datang di Ning Laundry,\nyuk mulai pesan laundry\npertamamu.',
+                        Text(
+                          widget.message,
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 16,
@@ -124,12 +133,19 @@ class _AccountCreatedScreenState extends State<AccountCreatedScreen>
                         SizedBox(
                           width: double.infinity,
                           child: PrimaryButton(
-                            label: 'Ke beranda',
-                            onPressed: () => Navigator.pushAndRemoveUntil(
-                              context,
-                              MaterialPageRoute(builder: (_) => const MainShell()),
-                              (route) => false,
-                            ),
+                            label: widget.buttonLabel,
+                            onPressed: () {
+                              final selesai = widget.onDone;
+                              if (selesai != null) {
+                                selesai(context);
+                              } else {
+                                Navigator.pushAndRemoveUntil(
+                                  context,
+                                  MaterialPageRoute(builder: (_) => const MainShell()),
+                                  (route) => false,
+                                );
+                              }
+                            },
                           ),
                         ),
                         dy: 24,

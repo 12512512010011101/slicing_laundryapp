@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../core/theme/app_colors.dart';
 
 class AppTextField extends StatelessWidget {
@@ -8,6 +9,10 @@ class AppTextField extends StatelessWidget {
   final bool obscure;
   final TextEditingController? controller;
   final TextInputType? keyboardType;
+  final String? errorText; // tampil merah di bawah kolom
+  final ValueChanged<String>? onChanged;
+  final ValueChanged<String>? onSubmitted;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AppTextField({
     super.key,
@@ -17,10 +22,20 @@ class AppTextField extends StatelessWidget {
     this.obscure = false,
     this.controller,
     this.keyboardType,
+    this.errorText,
+    this.onChanged,
+    this.onSubmitted,
+    this.inputFormatters,
   });
 
   @override
   Widget build(BuildContext context) {
+    final merah = errorText == null
+        ? null
+        : OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppSpacing.radius),
+            borderSide: const BorderSide(color: AppColors.danger),
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -39,10 +54,15 @@ class AppTextField extends StatelessWidget {
             controller: controller,
             obscureText: obscure,
             keyboardType: keyboardType,
+            inputFormatters: inputFormatters,
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
             textAlignVertical: TextAlignVertical.center,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             decoration: InputDecoration(
               hintText: hint,
+              enabledBorder: merah,
+              focusedBorder: merah,
               prefixIcon: prefix == null
                   ? null
                   : SizedBox(
@@ -67,6 +87,19 @@ class AppTextField extends StatelessWidget {
             ),
           ),
         ),
+        if (errorText != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 4),
+            child: Text(
+              errorText!,
+              style: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.danger,
+              ),
+            ),
+          ),
       ],
     );
   }

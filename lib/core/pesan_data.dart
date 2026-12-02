@@ -5,11 +5,12 @@ class Layanan {
   const Layanan(this.name, this.icon, this.price);
 }
 
+/// Premium = paket lengkap: cuci + kering + setrika + pewangi (+ kemasan rapi).
 const kLayanan = [
   Layanan('Cuci & setrika', 'svc_shirt', 6000),
   Layanan('Setrika saja', 'svc_iron', 4000),
-  Layanan('Premium', 'svc_crown', 15000),
-  Layanan('Cuci kering', 'svc_cloud', 8000),
+  Layanan('Premium', 'svc_crown', 10000),
+  Layanan('Cuci kering', 'svc_cloud', 5000),
 ];
 
 class Kecepatan {
@@ -25,6 +26,21 @@ const kKecepatan = [
   Kecepatan('Kilat', '4 jam +100%', 2.0, 0),
 ];
 
+class Laundry {
+  final String name, alamat, jarak;
+  final double rating;
+  const Laundry(this.name, this.alamat, this.jarak, this.rating);
+}
+
+const kLaundry = [
+  Laundry('Bersih Laundry', 'Jl. Kenanga No.5, Kediri', '0.4 km', 4.8),
+  Laundry('Kilau Laundry', 'Jl. Dhoho No.21, Kediri', '1.1 km', 4.7),
+  Laundry('Segar Wangi Laundry', 'Jl. Veteran No.9, Kediri', '1.8 km', 4.6),
+  Laundry('Cepat Bersih Express', 'Jl. Brawijaya No.33, Kediri', '2.5 km', 4.5),
+  Laundry('Ning Laundry Pusat', 'Jl. Hasanuddin No.7, Kediri', '3.2 km', 4.9),
+];
+
+/// Saldo awal LaundryPay (saldo yang berjalan ada di WalletStore).
 const kSaldo = 85000;
 
 const kHari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
@@ -50,6 +66,7 @@ class PesanDraft {
   late DateTime tanggal = DateTime.now().add(const Duration(days: 1));
   String jam = '11:00';
   int metode = 0; // 0 LaundryPay, 1 Bayar di tempat
+  Laundry laundry = kLaundry[0];
   final String orderNo = '#${100 + DateTime.now().millisecondsSinceEpoch % 900}';
 
   int get total => (layanan.price * kg * kec.mult).round();

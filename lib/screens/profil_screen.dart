@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/abs.dart';
+import '../widgets/topup_parts.dart';
 import 'edit_profil_screen.dart';
+import '../core/alamat_data.dart';
 import 'alamat_screen.dart';
 import 'keamanan_screen.dart';
 import 'notifikasi_screen.dart';
@@ -23,7 +25,7 @@ class ProfilScreen extends StatelessWidget {
         ),
       );
 
-  Widget _stat(double left, String value, String label) => Positioned(
+  Widget _stat(double left, Widget value, String label) => Positioned(
         left: left,
         top: 0,
         width: 109,
@@ -31,13 +33,13 @@ class ProfilScreen extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(value, style: ts(20, FontWeight.w600, Colors.black)),
+            value,
             Text(label, style: ts(11, FontWeight.w600, _grey, ls: 1.5)),
           ],
         ),
       );
 
-  Widget _menu(BuildContext context, double top, Widget icon, String title, String sub, Widget Function()? page, {double textLeft = 61.3}) => Positioned(
+  Widget _menu(BuildContext context, double top, Widget icon, String title, String sub, Widget Function()? page, {double textLeft = 61.3, Widget? subWidget}) => Positioned(
         left: 22.5,
         top: top,
         width: 315,
@@ -61,7 +63,7 @@ class ProfilScreen extends StatelessWidget {
                   ),
                 ),
                 at(textLeft, 21.5, Text(title, style: ts(12, FontWeight.w600, Colors.black))),
-                at(textLeft, 39, Text(sub, style: ts(11, FontWeight.w400, _hint))),
+                at(textLeft, 39, subWidget ?? Text(sub, style: ts(11, FontWeight.w400, _hint))),
                 at(282.5, 27.5, ico('chevron', 9, 16), h: 16),
               ],
             ),
@@ -131,17 +133,18 @@ class ProfilScreen extends StatelessWidget {
           child: DecoratedBox(
             decoration: cardBox(radius: 10),
             child: Stack(children: [
-              _stat(0, '24', 'Pesanan'),
+              _stat(0, Text('24', style: ts(20, FontWeight.w600, Colors.black)), 'Pesanan'),
               Positioned(left: 109.5, top: 0, bottom: 0, child: const VerticalDivider(width: 1, color: Color(0xFFEAEDF5))),
-              _stat(110, '68 kg', 'Total Cucian'),
+              _stat(110, Text('68 kg', style: ts(20, FontWeight.w600, Colors.black)), 'Total Cucian'),
               Positioned(left: 219.5, top: 0, bottom: 0, child: const VerticalDivider(width: 1, color: Color(0xFFEAEDF5))),
-              _stat(219, '24', 'Pesanan'),
+              // saldo LaundryPay ikut berubah kalau top up / bayar
+              _stat(219, SaldoText(style: ts(16, FontWeight.w600, Colors.black)), 'Saldo'),
             ]),
           ),
         ),
         at(25.4, 345, Text('Akun', style: ts(14, FontWeight.w600, _grey))),
         _menu(context, 359.5, ico('user', 22, 22), 'Edit Profil', 'Nama foto, nomor HP', () => const EditProfilScreen()),
-        _menu(context, 425.5, ico('pin', 20, 23), 'Alamat Tersimpan', 'Jl. Merdeka No. 12', () => const AlamatScreen()),
+        _menu(context, 425.5, ico('pin', 20, 23), 'Alamat Tersimpan', '', () => const AlamatScreen(), subWidget: const _AlamatSub()),
         at(23, 506.5, Text('Preferensi', style: ts(14, FontWeight.w600, _grey))),
         _menu(context, 521.5, ico('bell_p', 19, 20), 'Notifikasi', 'Status pesanan, promo', () => const NotifikasiScreen(), textLeft: 59.3),
         _menu(context, 587.5, ico('shield', 20, 24), 'Keamanan', 'PIN, sidik jari', () => const KeamananScreen()),
@@ -173,4 +176,24 @@ class _HeaderText extends StatelessWidget {
   const _HeaderText(this.text, this.size, this.weight);
   @override
   Widget build(BuildContext context) => Text(text, style: ts(size, weight, Colors.white));
+}
+
+/// Alamat yang sedang dipilih, ikut berubah saat alamat diganti.
+class _AlamatSub extends StatelessWidget {
+  const _AlamatSub();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: AlamatStore.instance,
+        builder: (context, _) {
+          final a = AlamatStore.instance.items[AlamatStore.instance.terpilih];
+          return SizedBox(
+            width: 200,
+            child: Text(a.jalan,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: ts(11, FontWeight.w400, const Color(0xFFAAAAAA))),
+          );
+        },
+      );
 }

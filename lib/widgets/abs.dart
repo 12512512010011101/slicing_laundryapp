@@ -120,9 +120,10 @@ Widget bigButton(
   String? icon,
   double iw = 0,
   double ih = 0,
+  double top = 730,
 }) => Positioned(
   left: 22,
-  top: 730,
+  top: top,
   width: 316,
   height: 44,
   child: ElevatedButton(
@@ -155,6 +156,9 @@ class PillField extends StatefulWidget {
   final double textLeft;
   final bool highlighted;
   final double height;
+  final ValueChanged<String>? onChanged;
+  final TextEditingController? controller; // kalau diisi, dikelola oleh pemanggil
+  final TextInputType? keyboardType;
   const PillField({
     super.key,
     required this.top,
@@ -167,6 +171,9 @@ class PillField extends StatefulWidget {
     this.textLeft = 54,
     this.highlighted = false,
     this.height = 44,
+    this.onChanged,
+    this.controller,
+    this.keyboardType,
   });
 
   @override
@@ -174,9 +181,8 @@ class PillField extends StatefulWidget {
 }
 
 class _PillFieldState extends State<PillField> {
-  late final TextEditingController _c = TextEditingController(
-    text: widget.initial,
-  );
+  late final TextEditingController _c =
+      widget.controller ?? TextEditingController(text: widget.initial);
   final FocusNode _f = FocusNode();
 
   @override
@@ -187,7 +193,7 @@ class _PillFieldState extends State<PillField> {
 
   @override
   void dispose() {
-    _c.dispose();
+    if (widget.controller == null) _c.dispose();
     _f.dispose();
     super.dispose();
   }
@@ -217,6 +223,8 @@ class _PillFieldState extends State<PillField> {
               child: TextField(
                 controller: _c,
                 focusNode: _f,
+                onChanged: widget.onChanged,
+                keyboardType: widget.keyboardType,
                 style: ts(widget.fontSize, FontWeight.w600, widget.textColor),
                 decoration: InputDecoration(
                   filled: false,

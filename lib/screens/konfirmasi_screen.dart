@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import '../core/alamat_data.dart';
 import '../core/pesan_data.dart';
 import '../core/theme/app_colors.dart';
+import '../core/wallet_data.dart';
 import '../widgets/abs.dart';
 import '../widgets/pesan_parts.dart';
 import '../widgets/topup_parts.dart';
+import 'alamat_screen.dart';
 import 'pembayaran_berhasil_screen.dart';
 
 /// Pesan - langkah 3: ringkasan, laundry & alamat, metode pembayaran.
@@ -20,7 +23,16 @@ class _KonfirmasiScreenState extends State<KonfirmasiScreen> {
   static const _hint = Color(0xFFAAAAAA);
 
   PesanDraft get d => widget.draft;
-  bool get _kurang => d.metode == 0 && d.total > kSaldo;
+
+  /// Indeks alamat yang dipakai untuk pesanan ini (awalnya yang terpilih di AlamatStore).
+  late int _alamat = AlamatStore.instance.terpilih;
+
+  Future<void> _gantiAlamat() async {
+    final i = await Navigator.push<int>(
+        context, MaterialPageRoute(builder: (_) => const AlamatScreen()));
+    if (i != null && mounted) setState(() => _alamat = i);
+  }
+  bool get _kurang => d.metode == 0 && d.total > WalletStore.instance.saldo;
 
   Widget _tile(Widget icon, {double left = 19.5, double top = 11.5, double w = 32, double h = 31}) => Positioned(
         left: left,
@@ -33,20 +45,46 @@ class _KonfirmasiScreenState extends State<KonfirmasiScreen> {
         ),
       );
 
-  Widget _infoCard(double top, Widget icon, String title, String sub, {bool spaced = false}) => Positioned(
+  Widget _infoCard(double top, Widget icon, String title, String sub, {bool spaced = false, VoidCallback? onTap}) => Positioned(
         left: 22.5,
         top: top,
         width: 315,
         height: 55,
-        child: DecoratedBox(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          hoverColor: Colors.transparent,
+          onTap: onTap,
+          child: Ink(
           decoration: cardBox(),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               _tile(icon),
-              at(75, 21.3, Text(title, style: ts(14, FontWeight.w700, Colors.black, ls: spaced ? 1.5 : null))),
-              at(75, 40, Text(sub, style: ts(10, FontWeight.w600, _hint))),
+              if (onTap != null) at(285, 27.5, ico('chevron', 9, 16), h: 16),
+              at(
+                75,
+                21.3,
+                SizedBox(
+                  width: 225,
+                  child: Text(title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(14, FontWeight.w700, Colors.black, ls: spaced ? 1.5 : null)),
+                ),
+              ),
+              at(
+                75,
+                40,
+                SizedBox(
+                  width: 225,
+                  child: Text(sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: ts(10, FontWeight.w600, _hint)),
+                ),
+              ),
             ],
+          ),
           ),
         ),
       );
@@ -94,6 +132,9 @@ class _KonfirmasiScreenState extends State<KonfirmasiScreen> {
   Widget build(BuildContext context) {
     final lbl = ts(12, FontWeight.w600, _grey);
     final val = ts(12, FontWeight.w600, AppColors.primary);
+    final store = AlamatStore.instance;
+    final alamat = store.items[_alamat.clamp(0, store.items.length - 1).toInt()];
+    final ik = const [('house', 22.0, 22.0), ('kos', 20.0, 19.5), ('office', 20.0, 19.0)][alamat.jenis];
     return SubPage(
       title: 'Konfirmasi',
       children: [
@@ -112,10 +153,10 @@ class _KonfirmasiScreenState extends State<KonfirmasiScreen> {
         at(42.4, 342, Text('Total', style: ts(14, FontWeight.w700, Colors.black))),
         atR(37, 342, Text(rp(d.total), style: ts(14, FontWeight.w700, AppColors.primary))),
         at(23, 396.6, Text('Laundry & alamat', style: ts(14, FontWeight.w600, _grey))),
-        _infoCard(409.5, ico('washer', 18.7, 21.6), 'Bersih Laundry', 'Jl. Kenanga No.5, Kediri', spaced: true),
-        _infoCard(474.5, ico('house', 22, 22), 'Rumah', 'Jl. Merdeka No.12, Kediri'),
+        _infoCard(409.5, ico('washer', 18.7, 21.6), d.laundry.name, d.laundry.alamat),
+        _infoCard(474.5, ico(ik.$1, ik.$2, ik.$3), alamat.nama, alamat.jalan, onTap: _gantiAlamat),
         at(23, 557.6, Text('Metode pembayaran', style: ts(14, FontWeight.w600, _grey))),
-        _payCard(570.5, 0, ico('wallet_g', 22.5, 24), 'LaundryPay', 'Saldo: ${rp(kSaldo)}'),
+        _payCard(570.5, 0, ico('wallet_g', 22.5, 24), 'LaundryPay', 'Saldo: ${rp(WalletStore.instance.saldo)}'),
         _payCard(635.5, 1, ico('cash_g', 22.6, 18), 'Bayar di tempat', null),
         if (_kurang)
           at(26, 706, Text('Saldo tidak cukup. Top up dulu atau pilih bayar di tempat.',
@@ -127,6 +168,7 @@ class _KonfirmasiScreenState extends State<KonfirmasiScreen> {
               ..showSnackBar(const SnackBar(content: Text('Saldo LaundryPay tidak cukup')));
             return;
           }
+          if (d.metode == 0) WalletStore.instance.kurangi(d.total);
           Navigator.pushAndRemoveUntil(
             context,
             PageRouteBuilder(

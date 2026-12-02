@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/abs.dart';
+import '../widgets/pesan_parts.dart';
 
 class _Order {
   final String id, title, kg, date, service, price, status;
@@ -14,7 +15,7 @@ class RiwayatScreen extends StatefulWidget {
 }
 
 class _RiwayatScreenState extends State<RiwayatScreen> {
-  int _tab = 0; // TODO: filter daftar sesuai tab
+  int _tab = 0;
 
   static const _grey = Color(0xFF5F6368);
   static const _tabs = [
@@ -27,11 +28,19 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
   static const _agustus = [
     _Order('#142', 'Cuci & setrika', '5kg', '26 Agu 2026', 'Regular', 'Rp 30.000', 'Diproses'),
     _Order('#138', 'Cuci kering', '2kg', '23 Agu 2026', 'Express', 'Rp 30.000', 'Diproses'),
-    _Order('#142', 'Setrika saja', '2kg', '20 Agu 2026', 'Regular', 'Rp 8.000', 'Selesai'),
+    _Order('#131', 'Setrika saja', '2kg', '20 Agu 2026', 'Regular', 'Rp 8.000', 'Selesai'),
   ];
   static const _juli = [
     _Order('#124', 'Cuci & setrika', '2kg', '20 Agu 2026', 'Regular', 'Rp 8.000', 'Dibatalkan'),
   ];
+
+  /// Status yang ditampilkan tiap tab (urutan sama dengan [_tabs]; null = semua).
+  static const _filter = [null, 'Diproses', 'Selesai', 'Dibatalkan'];
+
+  List<_Order> _saring(List<_Order> daftar) {
+    final status = _filter[_tab];
+    return status == null ? daftar : daftar.where((o) => o.status == status).toList();
+  }
 
   Widget _badge(String status) {
     if (status == 'Dibatalkan') {
@@ -49,6 +58,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
         ),
       );
     }
+    final selesai = status == 'Selesai'; // hijau, sama dengan lencana di Beranda
     return Positioned(
       left: 218.5,
       top: 28.5,
@@ -56,23 +66,36 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
       height: 22,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: selesai ? const Color(0xFFE6F6EC) : Colors.white,
           borderRadius: BorderRadius.circular(11),
-          border: Border.all(color: const Color(0xFFE7E1E1)),
+          border: selesai ? null : Border.all(color: const Color(0xFFE7E1E1)),
         ),
-        child: Center(child: Text(status, style: ts(12, FontWeight.w600, AppColors.primary))),
+        child: Center(
+            child: Text(status,
+                style: ts(12, FontWeight.w600, selesai ? const Color(0xFF1E9E55) : AppColors.primary)),
+          ),
       ),
     );
   }
 
-  Widget _card(double top, _Order o) {
+  Widget _card(double top, _Order o, int urutan) {
     final info = ts(12, FontWeight.w600, _grey);
     return Positioned(
+      // key per tab supaya animasi diputar ulang setiap ganti kategori
+      key: ValueKey('kartu-$_tab-$urutan'),
       left: 22,
       top: top,
       width: 316,
       height: 123,
-      child: DecoratedBox(
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Duration(milliseconds: 280 + urutan * 80),
+        curve: Curves.easeOutCubic,
+        builder: (_, v, child) => Opacity(
+          opacity: v,
+          child: Transform.translate(offset: Offset(0, (1 - v) * 16), child: child),
+        ),
+        child: DecoratedBox(
         decoration: cardBox(),
         child: Stack(
           clipBehavior: Clip.none,
@@ -92,33 +115,61 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
               top: 90,
               child: Divider(height: 1, thickness: 1, color: Color(0xFFEAEDF5)),
             ),
-            at(20.7, 108, Text(o.price, style: ts(12, FontWeight.w600, AppColors.primary))),
-            at(241, 105.3, Text('Detail', style: ts(12, FontWeight.w600, AppColors.primary))),
-            at(280, 104, ico('arrow_r', 12, 10)),
+            at(20.7, 108, Text('Total', style: ts(12, FontWeight.w600, _grey))),
+            atR(20, 108, Text(o.price, style: ts(12, FontWeight.w700, AppColors.primary))),
           ],
         ),
+      ),
       ),
     );
   }
 
+  /// Judul bulan + kartu, posisinya dihitung dari hasil saringan.
+  (List<Widget>, double) _daftar() {
+    final isi = <Widget>[];
+    var y = 153.0; // titik tengah judul bulan
+    var urutan = 0;
+    for (final (bulan, semua) in const [('Agustus 2026', _agustus), ('Juli 2026', _juli)]) {
+      final orders = _saring(semua);
+      if (orders.isEmpty) continue; // bulan kosong tidak ditampilkan
+      isi.add(at(22.4, y, Text(bulan, style: ts(14, FontWeight.w600, _grey))));
+      var top = y + 18;
+      for (final o in orders) {
+        isi.add(_card(top, o, urutan++));
+        top += 132;
+      }
+      y = top + 17;
+    }
+    if (isi.isEmpty) {
+      isi.add(at(0, 300, SizedBox(
+        width: 360,
+        child: Center(child: Text('Belum ada pesanan', style: ts(14, FontWeight.w600, _grey))),
+      )));
+    }
+    return (isi, y);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final (daftar, bawah) = _daftar();
     return AbsPage(
-      height: 770,
+      height: bawah > 770 ? bawah : 770,
       children: [
         pageTitle('Riwayat pesanan'),
+        // latar biru yang meluncur ke tab terpilih
+        AnimatedPositioned(
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          left: _tabs[_tab].$2 - _tabs[_tab].$3 / 2,
+          top: 103.5,
+          width: _tabs[_tab].$3,
+          height: 21,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(11)),
+          ),
+        ),
         // tab filter
-        for (var i = 0; i < _tabs.length; i++) ...[
-          if (i == _tab)
-            Positioned(
-              left: _tabs[i].$2 - _tabs[i].$3 / 2,
-              top: 103.5,
-              width: _tabs[i].$3,
-              height: 21,
-              child: DecoratedBox(
-                decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(11)),
-              ),
-            ),
+        for (var i = 0; i < _tabs.length; i++)
           Positioned(
             left: _tabs[i].$2 - _tabs[i].$3 / 2,
             top: 103.5,
@@ -126,18 +177,18 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
             height: 21,
             child: InkWell(
               borderRadius: BorderRadius.circular(11),
+              hoverColor: Colors.transparent,
               onTap: () => setState(() => _tab = i),
               child: Center(
-                child: Text(_tabs[i].$1,
-                    style: ts(14, FontWeight.w600, i == _tab ? Colors.white : const Color(0x80000000))),
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 250),
+                  style: ts(14, FontWeight.w600, i == _tab ? Colors.white : const Color(0x80000000)),
+                  child: Text(_tabs[i].$1),
+                ),
               ),
             ),
           ),
-        ],
-        at(22.4, 153, Text('Agustus 2026', style: ts(14, FontWeight.w600, _grey))),
-        for (var i = 0; i < _agustus.length; i++) _card(171.0 + i * 132, _agustus[i]),
-        at(22.4, 584, Text('Juli 2026', style: ts(14, FontWeight.w600, _grey))),
-        _card(604, _juli[0]),
+        ...daftar,
       ],
     );
   }
