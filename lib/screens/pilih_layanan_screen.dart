@@ -5,12 +5,13 @@ import '../widgets/abs.dart';
 import '../widgets/pesan_parts.dart';
 import '../widgets/topup_parts.dart';
 import 'jadwal_screen.dart';
+import 'pilih_laundry_screen.dart';
 
 /// Pesan - langkah 1: pilih layanan, berat, kecepatan, laundry.
 class PilihLayananScreen extends StatefulWidget {
-  /// Layanan yang sudah terpilih (mis. dari kartu layanan di Home).
-  final int initialService;
-  const PilihLayananScreen({super.key, this.initialService = 0});
+  /// Layanan yang sudah terpilih (mis. dari kartu layanan di Home). Null = belum ada yang terpilih.
+  final int? initialService;
+  const PilihLayananScreen({super.key, this.initialService});
 
   @override
   State<PilihLayananScreen> createState() => _PilihLayananScreenState();
@@ -18,6 +19,7 @@ class PilihLayananScreen extends StatefulWidget {
 
 class _PilihLayananScreenState extends State<PilihLayananScreen> {
   final PesanDraft d = PesanDraft();
+  bool _dipilih = false; // layanan baru dianggap terpilih setelah diketuk
 
   static const _grey = Color(0xFF5F6368);
   static const _hint = Color(0xFFAAAAAA);
@@ -25,12 +27,16 @@ class _PilihLayananScreenState extends State<PilihLayananScreen> {
   @override
   void initState() {
     super.initState();
-    d.layanan = kLayanan[widget.initialService.clamp(0, kLayanan.length - 1).toInt()];
+    final i = widget.initialService;
+    if (i != null) {
+      d.layanan = kLayanan[i.clamp(0, kLayanan.length - 1).toInt()];
+      _dipilih = true;
+    }
   }
 
   Widget _svcCard(int i) {
     final l = kLayanan[i];
-    final on = identical(d.layanan, l);
+    final on = _dipilih && identical(d.layanan, l);
     return Positioned(
       left: i % 2 == 0 ? 22.5 : 187.5,
       top: i < 2 ? 187.5 : 304.5,
@@ -39,7 +45,10 @@ class _PilihLayananScreenState extends State<PilihLayananScreen> {
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         hoverColor: Colors.transparent,
-        onTap: () => setState(() => d.layanan = l),
+        onTap: () => setState(() {
+          d.layanan = l;
+          _dipilih = true;
+        }),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           decoration: BoxDecoration(
@@ -65,6 +74,17 @@ class _PilihLayananScreenState extends State<PilihLayananScreen> {
                   child: Text('${rp(l.price)}/kg', style: ts(12, FontWeight.w600, AppColors.primary)),
                 ),
               ),
+              if (l.name == 'Premium')
+                Positioned(
+                  left: 9,
+                  top: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                        color: AppColors.primary, borderRadius: BorderRadius.circular(20)),
+                    child: Text('Lengkap', style: ts(8, FontWeight.w700, Colors.white)),
+                  ),
+                ),
               Positioned(
                 left: 120.5,
                 top: 9.5,
@@ -148,7 +168,7 @@ class _PilihLayananScreenState extends State<PilihLayananScreen> {
         at(23, 174.3, Text('Pilih layanan', style: ts(14, FontWeight.w600, _grey))),
         for (var i = 0; i < kLayanan.length; i++) _svcCard(i),
         at(23, 439.5, Text('Sesuaikan berat', style: ts(14, FontWeight.w600, _grey))),
-        _stepBtn(86, Icons.remove_rounded, d.kg > 1 ? () => setState(() => d.kg--) : null),
+        _stepBtn(86, Icons.remove_rounded, _dipilih && d.kg > 1 ? () => setState(() => d.kg--) : null),
         Positioned(
           left: 139,
           top: 464.5,
@@ -166,13 +186,13 @@ class _PilihLayananScreenState extends State<PilihLayananScreen> {
                 ),
                 AnimatedSwitcher(
                   duration: const Duration(milliseconds: 150),
-                  child: Text(rp(d.total), key: ValueKey(d.total), style: ts(12, FontWeight.w600, _grey)),
+                  child: Text(_dipilih ? rp(d.total) : '-', key: ValueKey(_dipilih ? d.total : -1), style: ts(12, FontWeight.w600, _grey)),
                 ),
               ],
             ),
           ),
         ),
-        _stepBtn(238, Icons.add_rounded, d.kg < 30 ? () => setState(() => d.kg++) : null),
+        _stepBtn(238, Icons.add_rounded, _dipilih && d.kg < 30 ? () => setState(() => d.kg++) : null),
         at(23, 560, Text('Kecepatan', style: ts(14, FontWeight.w600, _grey))),
         for (var i = 0; i < kKecepatan.length; i++) _speedChip(i),
         at(23, 645, Text('Pilih laundry', style: ts(14, FontWeight.w600, _grey))),
@@ -184,7 +204,13 @@ class _PilihLayananScreenState extends State<PilihLayananScreen> {
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             hoverColor: Colors.transparent,
-            onTap: () {}, // TODO: daftar laundry
+            onTap: () async {
+              final l = await Navigator.push<Laundry>(
+                context,
+                MaterialPageRoute(builder: (_) => PilihLaundryScreen(selected: d.laundry)),
+              );
+              if (l != null && mounted) setState(() => d.laundry = l);
+            },
             child: Ink(
               decoration: cardBox(),
               child: Stack(
@@ -201,8 +227,28 @@ class _PilihLayananScreenState extends State<PilihLayananScreen> {
                       child: Center(child: ico('washer', 18.7, 21.6)),
                     ),
                   ),
-                  at(75, 21.3, Text('Bersih Laundry', style: ts(14, FontWeight.w700, Colors.black, ls: 1.5))),
-                  at(75, 40, Text('Jl. Kenanga No.5, Kediri', style: ts(10, FontWeight.w600, _hint))),
+                  at(
+                    75,
+                    21.3,
+                    SizedBox(
+                      width: 190,
+                      child: Text(d.laundry.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(14, FontWeight.w700, Colors.black)),
+                    ),
+                  ),
+                  at(
+                    75,
+                    40,
+                    SizedBox(
+                      width: 190,
+                      child: Text(d.laundry.alamat,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: ts(10, FontWeight.w600, _hint)),
+                    ),
+                  ),
                   at(278.5, 27.5, ico('chevron', 9, 16), h: 16),
                 ],
               ),
@@ -210,6 +256,12 @@ class _PilihLayananScreenState extends State<PilihLayananScreen> {
           ),
         ),
         bigButton('Lanjut ke jadwal', () {
+          if (!_dipilih) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(const SnackBar(content: Text('Pilih layanan dulu')));
+            return;
+          }
           Navigator.push(context, MaterialPageRoute(builder: (_) => JadwalScreen(draft: d)));
         }),
       ],

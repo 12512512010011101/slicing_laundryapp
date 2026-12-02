@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../core/lacak_data.dart';
 import '../core/pesan_data.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/abs.dart';
 import '../widgets/pesan_parts.dart';
 import '../widgets/topup_parts.dart';
+import 'lacak_pesanan_screen.dart';
 
 /// Pembayaran berhasil, dengan animasi: lingkaran muncul, centang tergambar,
 /// percikan, lalu teks, struk, dan tombol masuk satu per satu.
@@ -171,32 +173,32 @@ class _PembayaranBerhasilScreenState extends State<PembayaranBerhasilScreen>
                         borderRadius: BorderRadius.circular(17),
                         border: Border.all(color: AppColors.primary),
                       ),
-                                            child: Row(
-                        children: [
-                          const SizedBox(width: 18),
-                          ico('clock_l', 22, 22.5),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: 'Estimasi selesai : ',
-                                    style: ts(12, FontWeight.w700, AppColors.primary),
-                                  ),
-                                  TextSpan(
-                                    text: tglPendekLengkap(d.selesai),
-                                    style: ts(12, FontWeight.w600, grey),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                        ],
-                      ),
+                      child: Row(
+  children: [
+    const SizedBox(width: 18),
+    ico('clock_l', 22, 22.5),
+    const SizedBox(width: 12),
+    Expanded(
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: 'Estimasi selesai : ',
+              style: ts(12, FontWeight.w700, AppColors.primary),
+            ),
+            TextSpan(
+              text: tglPendekLengkap(d.selesai),
+              style: ts(12, FontWeight.w600, grey),
+            ),
+          ],
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+    ),
+    const SizedBox(width: 12),
+  ],
+),
                     ),
                   ),
                 ),
@@ -207,9 +209,12 @@ class _PembayaranBerhasilScreenState extends State<PembayaranBerhasilScreen>
                   width: 316,
                   height: 44,
                   child: _in(0.8, 1.0, _btn('Lacak Pesanan', () {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(const SnackBar(content: Text('Layar lacak pesanan belum dibuat')));
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => LacakPesananScreen(order: TrackOrder.fromDraft(d)),
+                      ),
+                    );
                   })),
                 ),
                 Positioned(

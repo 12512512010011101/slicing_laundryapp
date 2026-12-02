@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/theme/app_colors.dart';
+import '../core/wallet_data.dart';
 import 'abs.dart';
 
 /// 100000 -> "Rp 100.000"
@@ -30,6 +31,18 @@ class RupiahFormatter extends TextInputFormatter {
   }
 }
 
+/// Teks saldo yang ikut berubah saat saldo bertambah/berkurang.
+class SaldoText extends StatelessWidget {
+  final TextStyle style;
+  const SaldoText({super.key, required this.style});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: WalletStore.instance,
+        builder: (context, _) => Text(rp(WalletStore.instance.saldo), style: style),
+      );
+}
+
 /// Kartu biru "Saldo LaundryPay" (316 x 100).
 Widget saldoCard() => Positioned(
       left: 22,
@@ -43,7 +56,7 @@ Widget saldoCard() => Positioned(
           children: [
             at(19.7, 36.3, Text('Saldo LaundryPay', style: ts(14, FontWeight.w600, Colors.white, ls: 2))),
             Positioned(left: 23, top: 52, child: ico('wallet', 23, 25)),
-            at(62.2, 71.3, Text('Rp 85.000', style: ts(24, FontWeight.w700, Colors.white, ls: 2.5)), h: 32),
+            at(62.2, 71.3, SaldoText(style: ts(24, FontWeight.w700, Colors.white, ls: 2.5)), h: 32),
           ],
         ),
       ),
@@ -81,7 +94,9 @@ Widget amountBox(double top, TextEditingController c, ValueChanged<int> onChange
                 cursorWidth: 3,
                 style: ts(16, FontWeight.w700, AppColors.primary, ls: 1.5),
                 onChanged: (v) => onChanged(parseRp(v)),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
+                  hintText: 'Rp 0',
+                  hintStyle: ts(16, FontWeight.w700, const Color(0xFFD5D5D5), ls: 1.5),
                   filled: false,
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,

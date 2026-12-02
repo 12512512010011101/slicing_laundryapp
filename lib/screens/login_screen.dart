@@ -2,14 +2,44 @@ import 'package:flutter/material.dart';
 import 'register_screen.dart';
 import '../core/app_icons.dart';
 import '../core/theme/app_colors.dart';
+import '../core/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/auth_widgets.dart';
 import '../widgets/primary_button.dart';
 import 'forgot_password_screen.dart';
 import 'main_shell.dart';
 
-class LoginScreen extends StatelessWidget {
+class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
+  final _email = TextEditingController();
+  final _pass = TextEditingController();
+  String? _emailErr, _passErr;
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _pass.dispose();
+    super.dispose();
+  }
+
+  void _masuk() {
+    setState(() {
+      _emailErr = Validators.email(_email.text);
+      _passErr = Validators.wajib(_pass.text, 'Password');
+    });
+    if (_emailErr != null || _passErr != null) return;
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const MainShell()),
+      (route) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +66,11 @@ class LoginScreen extends StatelessWidget {
                       AppTextField(
                         label: 'Email',
                         hint: 'Masukkan email',
+                        controller: _email,
+                        errorText: _emailErr,
+                        onChanged: (_) {
+                          if (_emailErr != null) setState(() => _emailErr = null);
+                        },
                         keyboardType: TextInputType.emailAddress,
                         prefix: svgIcon('sms', color: AppColors.primary),
                       ),
@@ -44,6 +79,12 @@ class LoginScreen extends StatelessWidget {
                         label: 'Password',
                         hint: 'Masukkan password',
                         obscure: true,
+                        controller: _pass,
+                        errorText: _passErr,
+                        onChanged: (_) {
+                          if (_passErr != null) setState(() => _passErr = null);
+                        },
+                        onSubmitted: (_) => _masuk(),
                         prefix: svgIcon('lock', color: AppColors.placeholder),
                       ),
                       const SizedBox(height: 12),
@@ -67,14 +108,7 @@ class LoginScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      PrimaryButton(
-                        label: 'Masuk',
-                        onPressed: () => Navigator.pushAndRemoveUntil(
-                          context,
-                          MaterialPageRoute(builder: (_) => const MainShell()),
-                          (route) => false,
-                        ),
-                      ),
+                      PrimaryButton(label: 'Masuk', onPressed: _masuk),
                       const Spacer(),
                       AuthFooter(
                         question: 'Belum punya akun?',

@@ -1,18 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import '../core/alamat_data.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/abs.dart';
 
-/// Tambah alamat (edit: false) / Edit alamat (edit: true).
+/// Tambah alamat (index: null) / Edit alamat ke-[index].
 class AlamatFormScreen extends StatefulWidget {
-  final bool edit;
-  const AlamatFormScreen({super.key, this.edit = false});
+  final int? index;
+  const AlamatFormScreen({super.key, this.index});
   @override
   State<AlamatFormScreen> createState() => _AlamatFormScreenState();
 }
 
 class _AlamatFormScreenState extends State<AlamatFormScreen> {
-  int _type = 0; // 0 Rumah, 1 Kos, 2 Kantor
+  final _store = AlamatStore.instance;
+  late final Alamat? _lama = widget.index == null ? null : _store.items[widget.index!];
+  late int _type = _lama?.jenis ?? 0; // 0 Rumah, 1 Kos, 2 Kantor
+  late String _jalan = _lama?.jalan ?? '';
+  late String _detail = _lama?.detail ?? '';
+  late String _catatan = _lama?.catatan ?? '';
 
   static const _grey = Color(0xFF5F6368);
   static const _types = [
@@ -63,10 +69,37 @@ class _AlamatFormScreenState extends State<AlamatFormScreen> {
     );
   }
 
+  void _simpan() {
+    if (_jalan.trim().isEmpty) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Nama jalan belum diisi')));
+      return;
+    }
+    final baru = Alamat(
+      jenis: _type,
+      jalan: _jalan.trim(),
+      detail: _detail.trim(),
+      catatan: _catatan.trim(),
+    );
+    if (widget.index == null) {
+      _store.tambah(baru);
+    } else {
+      _store.ubah(widget.index!, baru);
+    }
+    Navigator.pop(context);
+  }
+
+  void _hapus() {
+    // tutup layar dulu supaya form tidak membaca data yang sudah dihapus
+    Navigator.pop(context);
+    _store.hapus(widget.index!);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final edit = widget.edit;
-    final street = edit ? 'Jl. Sudirman No. 45, Kediri' : 'Jl. Ahmad Yani No. 10';
+    final edit = widget.index != null;
+    final street = _lama?.jalan ?? '';
     return SubPage(
       title: edit ? 'Edit alamat' : 'Tambah alamat',
       children: [
@@ -113,7 +146,9 @@ class _AlamatFormScreenState extends State<AlamatFormScreen> {
           top: 331.5,
           icon: ico('target', 18.5, 18),
           iconLeft: 13.5,
-          initial: street,
+          initial: _lama?.jalan,
+          hint: 'Masukkan nama jalan atau lokasi',
+          onChanged: (v) => _jalan = v,
           fontSize: 12,
           textLeft: 45,
           highlighted: true,
@@ -124,8 +159,9 @@ class _AlamatFormScreenState extends State<AlamatFormScreen> {
           top: 420,
           icon: ico('exclaim', 20, 22),
           iconLeft: 13,
-          initial: edit ? 'Lantai 2, Ruang 201' : null,
-          hint: 'Contoh: RT 03/RW 05, Blok A',
+          initial: _lama?.detail,
+          onChanged: (v) => _detail = v,
+          hint: 'Masukkan detail alamat',
           fontSize: 12,
           textLeft: 47,
           height: 44,
@@ -135,16 +171,29 @@ class _AlamatFormScreenState extends State<AlamatFormScreen> {
           top: 509,
           icon: ico('note', 20.5, 20),
           iconLeft: 13,
-          initial: edit ? 'Masuk dari pintu samping kanan' : null,
-          hint: 'Contoh: pagar biru, depan toko',
+          initial: _lama?.catatan,
+          onChanged: (v) => _catatan = v,
+          hint: 'Tulis catatan (opsional)',
           fontSize: 12,
           textLeft: 47,
           height: 44,
         ),
         for (var i = 0; i < 3; i++) _chip(i),
+        if (edit && _store.items.length > 1)
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 672,
+            child: Center(
+              child: TextButton(
+                onPressed: _hapus,
+                child: Text('Hapus alamat', style: ts(14, FontWeight.w600, const Color(0xFFE83D40))),
+              ),
+            ),
+          ),
         bigButton(
           edit ? 'Simpan perubahan' : 'Gunakan alamat ini',
-          () => Navigator.maybePop(context),
+          _simpan,
           icon: 'pin_w',
           iw: 15.5,
           ih: 18,

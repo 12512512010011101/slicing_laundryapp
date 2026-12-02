@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/abs.dart';
+import '../widgets/topup_parts.dart';
 import 'topup_screen.dart';
 import 'transfer_screen.dart';
 
@@ -38,7 +39,7 @@ class TagihanScreen extends StatelessWidget {
               ),
               at(33.7, 36.3, Text('Saldo LaundryPay', style: ts(14, FontWeight.w600, const Color(0x80FFFFFF), ls: 2))),
               at(32.8, 71.3, ico('wallet', 23, 25), h: 25),
-              at(69.2, 71.3, Text('Rp 85.000', style: ts(24, FontWeight.w700, Colors.white, ls: 2.5)), h: 32),
+              at(69.2, 71.3, SaldoText(style: ts(24, FontWeight.w700, Colors.white, ls: 2.5)), h: 32),
               _pillButton(context, 37.5, 107, 'plus_w', 16, 15, 'Top Up', () => const TopUpScreen()),
               _pillButton(context, 161.5, 115, 'transfer', 16, 15, 'Transfer', () => const TransferScreen()),
             ],

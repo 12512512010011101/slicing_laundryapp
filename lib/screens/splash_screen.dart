@@ -19,7 +19,7 @@ class _SplashScreenState extends State<SplashScreen> {
     Future.delayed(const Duration(milliseconds: 300), () {
       if (mounted) setState(() => _show = true);
     });
-    _next = Timer(const Duration(milliseconds: 2500), () {
+    _next = Timer(const Duration(milliseconds: 6000), () {
       if (!mounted) return;
       Navigator.pushReplacement(
         context,
