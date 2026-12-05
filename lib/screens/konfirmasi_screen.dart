@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/alamat_data.dart';
 import '../core/pesan_data.dart';
+import '../core/riwayat_data.dart';
 import '../core/theme/app_colors.dart';
 import '../core/wallet_data.dart';
 import '../widgets/abs.dart';
@@ -169,6 +170,7 @@ class _KonfirmasiScreenState extends State<KonfirmasiScreen> {
             return;
           }
           if (d.metode == 0) WalletStore.instance.kurangi(d.total);
+          RiwayatStore.instance.tambahDari(d); // muncul di tab Riwayat
           Navigator.pushAndRemoveUntil(
             context,
             PageRouteBuilder(

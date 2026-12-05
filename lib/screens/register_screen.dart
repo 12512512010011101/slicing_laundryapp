@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../core/app_icons.dart';
 import '../core/theme/app_colors.dart';
+import '../core/profil_data.dart';
 import '../core/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/auth_widgets.dart';
+import '../widgets/google_sheet.dart';
 import '../widgets/primary_button.dart';
 import 'otp_screen.dart';
 import 'account_created_screen.dart';
@@ -40,6 +42,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _konfErr = Validators.konfirmasi(_konfirmasi.text, _pass.text);
     });
     if (_emailErr != null || _phoneErr != null || _passErr != null || _konfErr != null) return;
+    ProfilStore.instance.daftar(email: _email.text, phone: _phone.text);
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -48,6 +51,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
           nextBuilder: (_) => const AccountCreatedScreen(),
         ),
       ),
+    );
+  }
+
+  Future<void> _google() async {
+    final akun = await pilihAkunGoogle(context);
+    if (akun == null || !mounted) return;
+    ProfilStore.instance.masukGoogle(akun.nama, akun.email);
+    // akun Google sudah terverifikasi, jadi OTP dilewati
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const AccountCreatedScreen()),
     );
   }
 
@@ -128,7 +142,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       label: 'Daftar dengan google',
                       outlined: true,
                       icon: svgIcon('google', size: 18),
-                      onPressed: () {},
+                      onPressed: _google,
                     ),
                     const Spacer(),
                     AuthFooter(
