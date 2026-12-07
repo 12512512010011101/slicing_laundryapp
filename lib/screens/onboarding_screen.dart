@@ -117,7 +117,10 @@ class _OnboardPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, c) {
-        final top = c.maxHeight >= 600 ? 160.0 : 60.0;
+        // jarak atas menyusut kalau layar pendek supaya tidak overflow
+        final top = c.maxHeight >= 600
+            ? 160.0
+            : (c.maxHeight - 253).clamp(8.0, 60.0);
         return Column(
           children: [
             SizedBox(height: top),
