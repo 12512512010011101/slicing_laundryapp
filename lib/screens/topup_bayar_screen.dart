@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/theme/app_colors.dart';
 import '../core/wallet_data.dart';
 import '../widgets/abs.dart';
+import '../widgets/pesan_parts.dart' show AppRadio;
 import '../widgets/topup_parts.dart';
 import 'account_created_screen.dart';
 
@@ -22,7 +23,14 @@ class _TopUpBayarScreenState extends State<TopUpBayarScreen> {
   static const _grey = Color(0xFF5F6368);
   static const _hint = Color(0xFFAAAAAA);
   static const _banks = ['BCA', 'Mandiri', 'BRI', 'BNI'];
-  static const _wallets = ['GoPay', 'OVO', 'DANA', 'ShopeePay'];
+  static const _wallets = ['DANA', 'GoPay', 'OVO', 'ShopeePay'];
+
+  /// Logo e-wallet (assets/images). ShopeePay belum punya logo, jadi ditulis teks.
+  static const _logo = {
+    'DANA': 'assets/images/pay_dana.png',
+    'GoPay': 'assets/images/pay_gopay.png',
+    'OVO': 'assets/images/pay_ovo.png',
+  };
 
   int _pilih = 0;
   bool _loading = false;
@@ -157,28 +165,52 @@ class _TopUpBayarScreenState extends State<TopUpBayarScreen> {
         ),
       );
 
-  Widget _kartuEwallet() => Positioned(
-        left: 22,
-        top: 280,
-        width: 316,
-        height: 80,
-        child: DecoratedBox(
-          decoration: cardBox(),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 19, vertical: 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Permintaan pembayaran akan dikirim ke aplikasi ${_opsi[_pilih]}.',
-                    style: ts(12, FontWeight.w600, _grey)),
-                const SizedBox(height: 6),
-                Text('Contoh: belum terhubung ke e-wallet sungguhan',
-                    style: ts(10, FontWeight.w600, _hint)),
-              ],
+  /// Kartu e-wallet ke-[i]; disusun ke bawah, satu kartu per baris.
+  Widget _kartuWallet(int i) {
+    final nama = _wallets[i];
+    final on = i == _pilih;
+    final logo = _logo[nama];
+    return Positioned(
+      left: 22,
+      top: 220 + i * 63.0,
+      width: 316,
+      height: 55,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        hoverColor: Colors.transparent,
+        onTap: () => setState(() => _pilih = i),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: on ? AppColors.primary : const Color(0xFFEAEDF5),
+              width: on ? 1.5 : 1,
             ),
           ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 20,
+                top: 0,
+                bottom: 0,
+                width: 110,
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: logo != null
+                      ? Image.asset(logo, height: 24, fit: BoxFit.contain)
+                      : Text(nama, style: ts(16, FontWeight.w800, const Color(0xFFEE4D2D))),
+                ),
+              ),
+              Positioned(left: 272, top: 17.5, child: AppRadio(on)),
+            ],
+          ),
         ),
-      );
+      ),
+    );
+  }
 
   Widget _kartuQr() => Positioned(
         left: 22,
@@ -212,7 +244,7 @@ class _TopUpBayarScreenState extends State<TopUpBayarScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final langkahTop = _qris ? 530.0 : (widget.method == 0 ? 410.0 : 394.0);
+    final langkahTop = _qris ? 530.0 : (widget.method == 0 ? 410.0 : 512.0);
     return SubPage(
       title: 'Pembayaran',
       children: [
@@ -237,8 +269,14 @@ class _TopUpBayarScreenState extends State<TopUpBayarScreen> {
           _kartuQr(),
         ] else ...[
           at(22, 207, Text(widget.method == 0 ? 'Pilih bank' : 'Pilih e-wallet', style: ts(14, FontWeight.w600, _grey))),
-          for (var i = 0; i < _opsi.length; i++) _chip(i),
-          widget.method == 0 ? _kartuVa() : _kartuEwallet(),
+          if (widget.method == 0) ...[
+            for (var i = 0; i < _opsi.length; i++) _chip(i),
+            _kartuVa(),
+          ] else ...[
+            for (var i = 0; i < _wallets.length; i++) _kartuWallet(i),
+            at(22, 484, Text('Contoh: belum terhubung ke e-wallet sungguhan',
+                style: ts(10, FontWeight.w600, _hint))),
+          ],
         ],
         at(22, langkahTop, Text('Cara bayar', style: ts(14, FontWeight.w600, _grey))),
         for (var i = 0; i < 3; i++)

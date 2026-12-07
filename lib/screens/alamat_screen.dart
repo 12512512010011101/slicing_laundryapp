@@ -12,6 +12,20 @@ class AlamatScreen extends StatefulWidget {
 
 class _AlamatScreenState extends State<AlamatScreen> {
   final _store = AlamatStore.instance;
+  String _q = '';
+
+  /// Indeks alamat yang cocok dengan kata kunci (nama jenis, jalan, detail).
+  List<int> get _cocok {
+    final k = _q.trim().toLowerCase();
+    return [
+      for (var i = 0; i < _store.items.length; i++)
+        if (k.isEmpty ||
+            '${_store.items[i].nama} ${_store.items[i].jalan} ${_store.items[i].detail}'
+                .toLowerCase()
+                .contains(k))
+          i
+    ];
+  }
 
   static const _grey = Color(0xFF5F6368);
   static const _hint = Color(0xFFAAAAAA);
@@ -118,14 +132,14 @@ class _AlamatScreenState extends State<AlamatScreen> {
   }
 
   /// Kartu alamat ke-[i]; alamat yang baru ditambah muncul memudar sambil naik.
-  Widget _kartu(int i) {
+  Widget _kartu(int i, int pos) {
     final a = _store.items[i];
     final ikon = _ikon[a.jenis];
     return Positioned(
       key: ObjectKey(a),
       left: 0,
       right: 0,
-      top: 265.5 + i * 68,
+      top: 265.5 + pos * 68,
       height: 55,
       child: TweenAnimationBuilder<double>(
         tween: Tween(begin: 0, end: 1),
@@ -166,7 +180,8 @@ class _AlamatScreenState extends State<AlamatScreen> {
 
   Widget _halaman(BuildContext context) {
     // kalau alamat sudah banyak, tombol bawah ikut turun
-    final bawah = 265.5 + _store.items.length * 68 + 20;
+    final cocok = _cocok;
+    final bawah = 265.5 + (cocok.isEmpty ? 1 : cocok.length) * 68 + 20;
     final tombol = bawah > 730 ? bawah : 730.0;
     return SubPage(
       title: 'Alamat',
@@ -187,6 +202,8 @@ class _AlamatScreenState extends State<AlamatScreen> {
                 Padding(
                   padding: const EdgeInsets.only(left: 38, right: 12),
                   child: TextField(
+                    onChanged: (v) => setState(() => _q = v),
+                    textInputAction: TextInputAction.search,
                     style: ts(14, FontWeight.w600, Colors.black),
                     decoration: InputDecoration(
                       filled: false,
@@ -243,7 +260,11 @@ class _AlamatScreenState extends State<AlamatScreen> {
           ),
         ),
         at(22, 252.4, Text('Alamat tersimpan', style: ts(14, FontWeight.w600, _grey))),
-        for (var i = 0; i < _store.items.length; i++) _kartu(i),
+        for (var j = 0; j < cocok.length; j++) _kartu(cocok[j], j),
+        if (cocok.isEmpty)
+          at(22, 285,
+              Text('Tidak ada alamat yang cocok dengan "${_q.trim()}"',
+                  style: ts(12, FontWeight.w600, _hint))),
         bigButton('Gunakan alamat ini', () => Navigator.pop(context, _store.terpilih),
             top: tombol),
       ],

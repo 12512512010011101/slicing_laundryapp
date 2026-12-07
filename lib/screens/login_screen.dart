@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import 'register_screen.dart';
 import '../core/app_icons.dart';
 import '../core/theme/app_colors.dart';
+import '../core/profil_data.dart';
 import '../core/validators.dart';
 import '../widgets/app_text_field.dart';
 import '../widgets/auth_widgets.dart';
+import '../widgets/google_sheet.dart';
 import '../widgets/primary_button.dart';
 import 'forgot_password_screen.dart';
 import 'main_shell.dart';
@@ -34,6 +36,18 @@ class _LoginScreenState extends State<LoginScreen> {
       _passErr = Validators.wajib(_pass.text, 'Password');
     });
     if (_emailErr != null || _passErr != null) return;
+    ProfilStore.instance.masuk(_email.text);
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const MainShell()),
+      (route) => false,
+    );
+  }
+
+  Future<void> _google() async {
+    final akun = await pilihAkunGoogle(context);
+    if (akun == null || !mounted) return;
+    ProfilStore.instance.masukGoogle(akun.nama, akun.email);
     Navigator.pushAndRemoveUntil(
       context,
       MaterialPageRoute(builder: (_) => const MainShell()),
@@ -109,6 +123,15 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                       const SizedBox(height: 12),
                       PrimaryButton(label: 'Masuk', onPressed: _masuk),
+                      const SizedBox(height: 2),
+                      const OrDivider(),
+                      const SizedBox(height: 6),
+                      PrimaryButton(
+                        label: 'Masuk dengan google',
+                        outlined: true,
+                        icon: svgIcon('google', size: 18),
+                        onPressed: _google,
+                      ),
                       const Spacer(),
                       AuthFooter(
                         question: 'Belum punya akun?',

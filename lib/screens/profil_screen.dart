@@ -4,6 +4,7 @@ import '../widgets/abs.dart';
 import '../widgets/topup_parts.dart';
 import 'edit_profil_screen.dart';
 import '../core/alamat_data.dart';
+import '../core/profil_data.dart';
 import 'alamat_screen.dart';
 import 'keamanan_screen.dart';
 import 'notifikasi_screen.dart';
@@ -122,8 +123,21 @@ class ProfilScreen extends StatelessWidget {
         ),
         pageTitle('Profil'),
         Positioned(left: 141, top: 97, child: ico('avatar', 78, 78)),
-        const Positioned(left: 0, right: 0, top: 183, child: Center(child: _HeaderText('Budi Santo', 20, FontWeight.w700))),
-        const Positioned(left: 0, right: 0, top: 218, child: Center(child: _HeaderText('+62 853-0110-0011', 16, FontWeight.w600))),
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 183,
+          child: ListenableBuilder(
+            listenable: ProfilStore.instance,
+            builder: (_, __) => Column(
+              children: [
+                _HeaderText(ProfilStore.instance.namaTampil, 20, FontWeight.w700),
+                const SizedBox(height: 7),
+                _HeaderText(ProfilStore.instance.phoneTampil, 16, FontWeight.w600),
+              ],
+            ),
+          ),
+        ),
         // kartu statistik
         Positioned(
           left: 15.5,

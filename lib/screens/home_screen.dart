@@ -37,14 +37,20 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           children: [
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('MASLONDRE',
-                      style: _t(18, FontWeight.w800, AppColors.primary)),
-                  Text('Cucian bersih, hidup lebih ringan',
-                      style: _t(11, FontWeight.w400, const Color(0xFF5F6368))),
-                ],
+              // FittedBox: kalau tinggi teks melebihi 54 px (mis. saat font belum
+              // termuat), teks mengecil sedikit, tidak overflow.
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('MASLONDRE',
+                        style: _t(18, FontWeight.w800, AppColors.primary)),
+                    Text('Cucian bersih, hidup lebih ringan',
+                        style: _t(11, FontWeight.w400, const Color(0xFF5F6368))),
+                  ],
+                ),
               ),
             ),
             _headerBtn(

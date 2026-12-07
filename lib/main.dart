@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
-import 'screens/login_screen.dart';
 import 'screens/splash_screen.dart';
 
 void main() => runApp(const MaslondreApp());
+
+/// Lebar desain di Figma (dp). Semua layar disusun untuk lebar ini.
+const double kLebarDesain = 360;
 
 class MaslondreApp extends StatelessWidget {
   const MaslondreApp({super.key});
@@ -15,6 +17,49 @@ class MaslondreApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       home: const SplashScreen(),
+      builder: (context, child) => _SesuaikanLebar(child: child ?? const SizedBox()),
+    );
+  }
+}
+
+/// Di HP (lebar < 600 dp) seluruh aplikasi disusun pada lebar 360 dp lalu
+/// diskalakan agar pas selebar layar, apa pun pengaturan "Smallest width" /
+/// ukuran tampilan di HP. Di layar lebar (Chrome desktop) tidak diubah.
+class _SesuaikanLebar extends StatelessWidget {
+  final Widget child;
+  const _SesuaikanLebar({required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final w = mq.size.width;
+    // tidak perlu diskalakan: layar lebar, atau sudah 360 dp
+    if (w >= 600 || (w - kLebarDesain).abs() < 1) {
+      return MediaQuery(
+        data: mq.copyWith(textScaler: TextScaler.noScaling),
+        child: child,
+      );
+    }
+    final skala = w / kLebarDesain;
+    return MediaQuery(
+      data: mq.copyWith(
+        size: Size(kLebarDesain, mq.size.height / skala),
+        padding: mq.padding / skala,
+        viewPadding: mq.viewPadding / skala,
+        viewInsets: mq.viewInsets / skala,
+        systemGestureInsets: mq.systemGestureInsets / skala,
+        // ukuran font sistem tidak ikut memperbesar teks (layout absolut)
+        textScaler: TextScaler.noScaling,
+      ),
+      child: FittedBox(
+        fit: BoxFit.fill,
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: kLebarDesain,
+          height: mq.size.height / skala,
+          child: child,
+        ),
+      ),
     );
   }
 }

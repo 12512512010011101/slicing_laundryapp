@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
+import '../core/riwayat_data.dart';
 import '../widgets/abs.dart';
 import '../widgets/pesan_parts.dart';
-
-class _Order {
-  final String id, title, kg, date, service, price, status;
-  const _Order(this.id, this.title, this.kg, this.date, this.service, this.price, this.status);
-}
+import '../widgets/topup_parts.dart' show rp;
 
 class RiwayatScreen extends StatefulWidget {
   const RiwayatScreen({super.key});
@@ -25,19 +22,10 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
     ('Batal', 313.0, 72.0),
   ];
 
-  static const _agustus = [
-    _Order('#142', 'Cuci & setrika', '5kg', '26 Agu 2026', 'Regular', 'Rp 30.000', 'Diproses'),
-    _Order('#138', 'Cuci kering', '2kg', '23 Agu 2026', 'Express', 'Rp 30.000', 'Diproses'),
-    _Order('#131', 'Setrika saja', '2kg', '20 Agu 2026', 'Regular', 'Rp 8.000', 'Selesai'),
-  ];
-  static const _juli = [
-    _Order('#124', 'Cuci & setrika', '2kg', '20 Agu 2026', 'Regular', 'Rp 8.000', 'Dibatalkan'),
-  ];
-
   /// Status yang ditampilkan tiap tab (urutan sama dengan [_tabs]; null = semua).
   static const _filter = [null, 'Diproses', 'Selesai', 'Dibatalkan'];
 
-  List<_Order> _saring(List<_Order> daftar) {
+  List<Pesanan> _saring(List<Pesanan> daftar) {
     final status = _filter[_tab];
     return status == null ? daftar : daftar.where((o) => o.status == status).toList();
   }
@@ -78,7 +66,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
     );
   }
 
-  Widget _card(double top, _Order o, int urutan) {
+  Widget _card(double top, Pesanan o, int urutan) {
     final info = ts(12, FontWeight.w600, _grey);
     return Positioned(
       // key per tab supaya animasi diputar ulang setiap ganti kategori
@@ -101,14 +89,14 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
           clipBehavior: Clip.none,
           children: [
             at(20, 18.5, Text(o.id, style: ts(12, FontWeight.w600, Colors.black))),
-            at(20, 46.4, Text(o.title, style: ts(12, FontWeight.w600, Colors.black))),
+            at(20, 46.4, Text(o.judul, style: ts(12, FontWeight.w600, Colors.black))),
             _badge(o.status),
             at(19, 72, ico('bag_s', 12, 12)),
-            at(36.7, 75, Text(o.kg, style: info)),
+            at(36.7, 75, Text('${o.kg}kg', style: info)),
             at(91, 72, ico('cal_s', 12, 12)),
-            at(107.8, 75, Text(o.date, style: info)),
+            at(107.8, 75, Text(o.tglText, style: info)),
             at(220, 72, ico('clock_s', 13, 13)),
-            at(238.3, 75, Text(o.service, style: info)),
+            at(238.3, 75, Text(o.layanan, style: info)),
             const Positioned(
               left: 0,
               right: 0,
@@ -116,7 +104,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
               child: Divider(height: 1, thickness: 1, color: Color(0xFFEAEDF5)),
             ),
             at(20.7, 108, Text('Total', style: ts(12, FontWeight.w600, _grey))),
-            atR(20, 108, Text(o.price, style: ts(12, FontWeight.w700, AppColors.primary))),
+            atR(20, 108, Text(rp(o.harga), style: ts(12, FontWeight.w700, AppColors.primary))),
           ],
         ),
       ),
@@ -129,12 +117,16 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
     final isi = <Widget>[];
     var y = 153.0; // titik tengah judul bulan
     var urutan = 0;
-    for (final (bulan, semua) in const [('Agustus 2026', _agustus), ('Juli 2026', _juli)]) {
-      final orders = _saring(semua);
-      if (orders.isEmpty) continue; // bulan kosong tidak ditampilkan
-      isi.add(at(22.4, y, Text(bulan, style: ts(14, FontWeight.w600, _grey))));
+    // kelompokkan per bulan, bulan terbaru di atas
+    final urut = [..._saring(RiwayatStore.instance.items)]..sort((a, b) => b.tanggal.compareTo(a.tanggal));
+    final perBulan = <String, List<Pesanan>>{};
+    for (final o in urut) {
+      perBulan.putIfAbsent(o.bulanText, () => []).add(o);
+    }
+    for (final e in perBulan.entries) {
+      isi.add(at(22.4, y, Text(e.key, style: ts(14, FontWeight.w600, _grey))));
       var top = y + 18;
-      for (final o in orders) {
+      for (final o in e.value) {
         isi.add(_card(top, o, urutan++));
         top += 132;
       }
@@ -150,7 +142,12 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: RiwayatStore.instance,
+        builder: (context, _) => _halaman(context),
+      );
+
+  Widget _halaman(BuildContext context) {
     final (daftar, bawah) = _daftar();
     return AbsPage(
       height: bawah > 770 ? bawah : 770,
