@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'pesan_data.dart';
 
 String _bln3(DateTime d) => kBulan[d.month - 1].substring(0, 3);
@@ -81,5 +82,42 @@ class TrackOrder {
     if (selesai) return;
     stage++;
     stamps[stage] = waktuStatus(DateTime.now());
+  }
+}
+
+
+/// Daftar pesanan yang bisa dilacak: contoh (#142, #138) + pesanan baru dari alur Pesan.
+/// Objek [TrackOrder] disimpan di sini supaya progresnya tidak kembali ke awal
+/// setiap layar Lacak dibuka lagi. Hilang saat aplikasi dimulai ulang.
+class LacakStore extends ChangeNotifier {
+  LacakStore._();
+  static final instance = LacakStore._();
+
+  final List<TrackOrder> items = [
+    TrackOrder.sample(no: '#142'),
+    TrackOrder(
+      no: '#138',
+      service: 'Cuci kering',
+      kg: 2,
+      speed: 'Express',
+      tanggal: '23 Agu 2026',
+      estimasi: 'Rab, 26 Agu 2026',
+      stage: 1,
+      stamps: ['Min, 23 Agu - 08.10 WIB', 'Min, 23 Agu - 10.20 WIB', null, null, null],
+    ),
+  ];
+
+  TrackOrder? cari(String no) {
+    for (final o in items) {
+      if (o.no == no) return o;
+    }
+    return null;
+  }
+
+  /// Pesanan baru masuk paling atas, mulai dari "diterima".
+  void tambahDari(PesanDraft d) {
+    if (cari(d.orderNo) != null) return; // jangan dobel
+    items.insert(0, TrackOrder.fromDraft(d));
+    notifyListeners();
   }
 }

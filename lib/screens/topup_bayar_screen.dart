@@ -64,7 +64,7 @@ class _TopUpBayarScreenState extends State<TopUpBayarScreen> {
     }
     return [
       'Buka aplikasi ${_opsi[_pilih]} di HP kamu.',
-      'Cari permintaan pembayaran dari Ning Laundry.',
+      'Cari tagihan dari Maslondre.',
       'Cek nominal ${rp(widget.amount)}, lalu konfirmasi.',
     ];
   }
@@ -279,27 +279,42 @@ class _TopUpBayarScreenState extends State<TopUpBayarScreen> {
           ],
         ],
         at(22, langkahTop, Text('Cara bayar', style: ts(14, FontWeight.w600, _grey))),
-        for (var i = 0; i < 3; i++)
-          Positioned(
-            left: 22,
-            top: langkahTop + 18 + i * 34.0,
-            width: 316,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 20,
-                  height: 20,
-                  margin: const EdgeInsets.only(right: 10),
-                  decoration: const BoxDecoration(color: Color(0xFFEEF1FD), shape: BoxShape.circle),
-                  child: Center(child: Text('${i + 1}', style: ts(11, FontWeight.w700, AppColors.primary))),
+        // satu kolom: jarak antar langkah tetap 12 px, berapa pun baris teksnya
+        Positioned(
+          left: 22,
+          top: langkahTop + 18,
+          width: 316,
+          child: Column(
+            children: [
+              for (var i = 0; i < 3; i++)
+                Padding(
+                  padding: EdgeInsets.only(bottom: i == 2 ? 0 : 12),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        width: 20,
+                        height: 20,
+                        margin: const EdgeInsets.only(right: 10),
+                        decoration: const BoxDecoration(
+                            color: Color(0xFFEEF1FD), shape: BoxShape.circle),
+                        child: Center(
+                            child: Text('${i + 1}',
+                                style: ts(11, FontWeight.w700, AppColors.primary))),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: 1),
+                          child: Text(_langkah[i],
+                              style: ts(12, FontWeight.w600, _grey).copyWith(height: 1.35)),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                Expanded(
-                  child: Text(_langkah[i], style: ts(12, FontWeight.w600, _grey).copyWith(height: 1.35)),
-                ),
-              ],
-            ),
+            ],
           ),
+        ),
         bigButton(_loading ? 'Memproses...' : 'Saya sudah bayar', _bayar),
       ],
     );

@@ -6,7 +6,7 @@ import '../core/pesan_data.dart';
 import '../widgets/topup_parts.dart';
 import 'pilih_layanan_screen.dart';
 import 'notifikasi_screen.dart';
-import 'lacak_pesanan_screen.dart';
+import 'pilih_pesanan_lacak_screen.dart';
 import '../widgets/promo_banner.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -73,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
               () => _open(const NotifikasiScreen()),
             ),
             // jarak 0: area ketuk 40 px sudah memberi sela 16 px antar ikon
-            _headerBtn(svgIcon('cube', size: 24), () => _open(LacakPesananScreen())),
+            _headerBtn(svgIcon('cube', size: 24), () => _open(const PilihPesananLacakScreen())),
           ],
         ),
       );

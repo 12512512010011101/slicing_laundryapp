@@ -212,7 +212,7 @@ class _PembayaranBerhasilScreenState extends State<PembayaranBerhasilScreen>
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => LacakPesananScreen(order: TrackOrder.fromDraft(d)),
+                        builder: (_) => LacakPesananScreen(order: LacakStore.instance.cari(d.orderNo) ?? TrackOrder.fromDraft(d)),
                       ),
                     );
                   })),
