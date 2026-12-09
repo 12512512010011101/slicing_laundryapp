@@ -14,7 +14,7 @@ class AccountCreatedScreen extends StatefulWidget {
   const AccountCreatedScreen({
     super.key,
     this.title = 'Akun berhasil dibuat!',
-    this.message = 'Selamat datang di Ning Laundry,\nyuk mulai pesan laundry\npertamamu.',
+    this.message = 'Selamat datang di Maslondre,\nyuk mulai pesan laundry\npertamamu.',
     this.buttonLabel = 'Ke beranda',
     this.onDone,
   });

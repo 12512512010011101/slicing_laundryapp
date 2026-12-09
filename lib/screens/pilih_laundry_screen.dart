@@ -29,7 +29,7 @@ class _PilihLaundryScreenState extends State<PilihLaundryScreen> {
     return Positioned(
       key: ValueKey('${l.name}-$_cari'),
       left: 22.5,
-      top: 160 + i * 68.0,
+      top: 172 + i * 68.0,
       width: 315,
       height: 55,
       child: TweenAnimationBuilder<double>(
@@ -124,7 +124,7 @@ class _PilihLaundryScreenState extends State<PilihLaundryScreen> {
   @override
   Widget build(BuildContext context) {
     final hasil = _hasil;
-    final tinggi = 160 + hasil.length * 68.0 + 40;
+    final tinggi = 172 + hasil.length * 68.0 + 40;
     return SubPage(
       title: 'Pilih laundry',
       height: tinggi > 800 ? tinggi : 800,

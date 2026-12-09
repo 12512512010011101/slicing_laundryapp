@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'lacak_data.dart';
 import 'pesan_data.dart';
 
 /// Satu baris di halaman Riwayat.
@@ -35,6 +36,7 @@ class RiwayatStore extends ChangeNotifier {
       0,
       Pesanan(d.orderNo, d.layanan.name, d.kg, DateTime.now(), d.kec.name, d.total, 'Diproses'),
     );
+    LacakStore.instance.tambahDari(d); // bisa dilacak dari Beranda
     notifyListeners();
   }
 }
