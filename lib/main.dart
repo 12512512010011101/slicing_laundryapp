@@ -16,10 +16,27 @@ class MaslondreApp extends StatelessWidget {
       title: 'Maslondre',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      scrollBehavior: const _TanpaStretch(),
       home: const SplashScreen(),
       builder: (context, child) => _SesuaikanLebar(child: child ?? const SizedBox()),
     );
   }
+}
+
+/// Matikan efek "tertarik/melar" (stretch overscroll Android 12+) di ujung scroll.
+/// Layout aplikasi memakai koordinat tetap, jadi kalau melar teks dan kartu
+/// ikut terlihat tertarik. Scroll berhenti rapi di ujung.
+class _TanpaStretch extends MaterialScrollBehavior {
+  const _TanpaStretch();
+
+  @override
+  Widget buildOverscrollIndicator(
+          BuildContext context, Widget child, ScrollableDetails details) =>
+      child;
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const ClampingScrollPhysics();
 }
 
 /// Di HP (lebar < 600 dp) seluruh aplikasi disusun pada lebar 360 dp lalu

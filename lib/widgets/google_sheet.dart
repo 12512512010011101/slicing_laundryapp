@@ -1,6 +1,46 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../core/app_icons.dart';
 import '../core/theme/app_colors.dart';
+
+/// Client ID tipe **Web application** dari Google Cloud Console
+/// (APIs & Services > Credentials). Format: xxxx.apps.googleusercontent.com
+/// Selama masih kosong, aplikasi memakai lembar akun contoh di bawah (dummy).
+const String kGoogleWebClientId =
+    '240661344533-s50svlmulrcdcg6s2jma4am0lfa05mrs.apps.googleusercontent.com';
+
+bool _googleSiap = false;
+
+/// Login Google sungguhan di Android: Android sendiri yang menampilkan pemilih
+/// akun Google. Mengembalikan nama dan email, atau null kalau dibatalkan/gagal.
+/// Di Chrome (web) atau kalau [kGoogleWebClientId] kosong -> lembar contoh.
+Future<({String nama, String email})?> pilihAkunGoogle(BuildContext context) async {
+  if (kIsWeb || kGoogleWebClientId.isEmpty) return _lembarContoh(context);
+  try {
+    if (!_googleSiap) {
+      await GoogleSignIn.instance.initialize(serverClientId: kGoogleWebClientId);
+      _googleSiap = true;
+    }
+    final akun = await GoogleSignIn.instance.authenticate();
+    final nama = (akun.displayName ?? '').trim();
+    return (nama: nama.isEmpty ? akun.email : nama, email: akun.email);
+  } on GoogleSignInException catch (e) {
+    if (e.code.name != 'canceled' && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Login Google gagal (${e.code.name})')),
+      );
+    }
+    return null;
+  } catch (_) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Login Google gagal, coba lagi')),
+      );
+    }
+    return null;
+  }
+}
 
 /// Akun Google contoh (dummy). Nanti diganti google_sign_in kalau backend sudah ada.
 const _akunContoh = [
@@ -10,7 +50,7 @@ const _akunContoh = [
 
 /// Lembar "Pilih akun" ala Google. Mengembalikan nama dan email akun yang dipilih,
 /// atau null kalau dibatalkan.
-Future<({String nama, String email})?> pilihAkunGoogle(BuildContext context) {
+Future<({String nama, String email})?> _lembarContoh(BuildContext context) {
   return showModalBottomSheet<({String nama, String email})>(
     context: context,
     backgroundColor: Colors.white,
